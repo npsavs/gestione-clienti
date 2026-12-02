@@ -73,7 +73,7 @@ export default function Kanban() {
           <Link to="/nuovo-cliente" className="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm">+ Nuovo</Link>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory">
         <Colonna titolo="Attivi" colore="green" n={attivi.length} clienti={attivi} />
         <Colonna titolo="In scadenza" colore="yellow" n={inScadenza.length} clienti={inScadenza} />
         <Colonna titolo="Scaduti" colore="red" n={scaduti.length} clienti={scaduti} />

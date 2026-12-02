@@ -18,7 +18,7 @@ function coloreTipo(t: string | null | undefined) {
 
 
 
-const PACCHETTI = ['Classic', 'Premium', 'Premium Plus', 'Medium', 'Basic', 'Nuovo Impianto']
+const PACCHETTI_DEFAULT = ['Classic', 'Premium', 'Premium Plus', 'Medium', 'Basic', 'Nuovo Impianto']
 
 export default function Dashboard() {
   const [clients, setClients] = useState<(Client & { subscription?: Subscription })[]>([])
@@ -26,6 +26,7 @@ export default function Dashboard() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('attivi')
   const [pacchetto, setPacchetto] = useState('')
+  const [pacchetti, setPacchetti] = useState(PACCHETTI_DEFAULT)
 
   useEffect(() => { loadClients() }, [])
 
@@ -49,6 +50,10 @@ export default function Dashboard() {
       .map(client => ({ ...client, subscription: subMap[client.id] }))
       .filter(c => c.subscription && (c as any).kind !== 'fittizio'))
     setLoading(false)
+    try {
+      const { data: row } = await supabase.from('app_settings').select('value').eq('key', 'gestione').maybeSingle()
+      if (Array.isArray(row?.value?.pacchetti)) setPacchetti(row.value.pacchetti)
+    } catch {}
   }
 
   function getStatus(sub?: Subscription) {
@@ -93,7 +98,7 @@ export default function Dashboard() {
   const cerca = search.trim().toLowerCase()
   const base = clients.filter(c => {
     if (!cerca) return true
-    return c.name.toLowerCase().includes(cerca) || (c.email || '').toLowerCase().includes(cerca) || (c.phone || '').includes(cerca)
+    return c.name.toLowerCase().includes(cerca) || ((c as any).alias || '').toLowerCase().includes(cerca) || (c.email || '').toLowerCase().includes(cerca) || (c.phone || '').includes(cerca)
   })
 
   function passaStato(c: (typeof base)[number]) {
@@ -124,7 +129,7 @@ export default function Dashboard() {
         </div>
         <Link to="/nuovo-cliente" className="bg-blue-600 text-white px-4 py-2 rounded-lg">+ Nuovo</Link>
       </div>
-      <input type="text" placeholder="Cerca nome, email o telefono..." value={search} onChange={e => setSearch(e.target.value)} className="w-full border rounded-lg px-4 py-2 mb-4" />
+      <input type="text" placeholder="Cerca nome, alias, email o telefono..." value={search} onChange={e => setSearch(e.target.value)} className="w-full border rounded-lg px-4 py-2 mb-4" />
       <div className="flex gap-2 mb-3 flex-wrap">
         <button type="button" onClick={() => setFilter('tutti')} className={'px-4 py-1.5 rounded-full text-sm ' + (filter === 'tutti' ? 'bg-blue-600 text-white' : 'bg-gray-100')}>Tutti ({base.length})</button>
         <button type="button" onClick={() => setFilter('attivi')} className={'px-4 py-1.5 rounded-full text-sm ' + (filter === 'attivi' ? 'bg-green-600 text-white' : 'bg-gray-100')}>Contratti attivi ({nStato('attivo')})</button>
@@ -133,7 +138,7 @@ export default function Dashboard() {
       </div>
       <div className="flex gap-2 mb-6 flex-wrap">
         <button type="button" onClick={() => setPacchetto('')} className={'px-4 py-1.5 rounded-full text-sm ' + (!pacchetto ? 'bg-slate-900 text-white' : 'bg-gray-100')}>Tutti i tipi ({perStato.length})</button>
-        {PACCHETTI.map(p => (
+        {pacchetti.map(p => (
           <button key={p} type="button" onClick={() => setPacchetto(p)} className={'px-4 py-1.5 rounded-full text-sm ' + (pacchetto === p ? 'bg-slate-900 text-white' : 'bg-gray-100')}>{p} ({nPack(p)})</button>
         ))}
         <button type="button" onClick={() => exportScadenzeMese(-1)} className="bg-emerald-600 text-white px-4 py-1.5 rounded-full text-sm">Esporta mese precedente</button>

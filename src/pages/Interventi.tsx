@@ -22,7 +22,7 @@ export default function Interventi() {
       const tutti: any[] = []
       let start = 0
       while (true) {
-        const { data } = await supabase.from('clients').select('id, name').order('name').range(start, start + 999)
+        const { data } = await supabase.from('clients').select('id, name, alias').order('name').range(start, start + 999)
         if (!data || data.length === 0) break
         tutti.push(...data)
         if (data.length < 1000) break
@@ -47,7 +47,7 @@ export default function Interventi() {
     carica(clientId)
   }, [clientId, limite])
 
-  const trovati = q.trim().length < 2 ? [] : clients.filter(c => c.name.toLowerCase().includes(q.toLowerCase()))
+  const trovati = q.trim().length < 2 ? [] : clients.filter(c => c.name.toLowerCase().includes(q.toLowerCase()) || ((c as any).alias || '').toLowerCase().includes(q.toLowerCase()))
   const cliente = clients.find(c => c.id === clientId)
 
   function toggle(id: string) {
@@ -165,10 +165,10 @@ export default function Interventi() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Interventi</h1>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cerca cliente, almeno 2 lettere..." className="w-full border rounded-lg px-3 py-2" />
-      {q.trim().length >= 2 ? (
+      {q.trim().length >= 2 && !clientId ? (
         <div className="bg-white rounded-xl shadow divide-y">
           {trovati.map(c => (
-            <button key={c.id} type="button" onClick={() => { setClientId(c.id); setQ(c.name) }} className={'block w-full text-left px-3 py-2 text-sm ' + (clientId === c.id ? 'bg-blue-50 font-medium' : '')}>{c.name}</button>
+            <button key={c.id} type="button" onClick={() => { setClientId(c.id); setQ('') }} className={'block w-full text-left px-3 py-2 text-sm ' + (clientId === c.id ? 'bg-blue-50 font-medium' : '')}>{c.name}</button>
           ))}
         </div>
       ) : null}

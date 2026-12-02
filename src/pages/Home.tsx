@@ -28,6 +28,7 @@ export default function Home() {
   const [filtro, setFiltro] = useState('scadenza')
   const [soloSim, setSoloSim] = useState(false)
   const [mese, setMese] = useState('')
+  const [q, setQ] = useState('')
   const [mostraInterventi, setMostraInterventi] = useState(false)
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export default function Home() {
       const tutti: any[] = []
       let start = 0
       while (true) {
-        const { data } = await supabase.from('clients').select('id, name, phone').order('name').range(start, start + 999)
+        const { data } = await supabase.from('clients').select('id, name, phone, alias').order('name').range(start, start + 999)
         if (!data || data.length === 0) break
         tutti.push(...data)
         if (data.length < 1000) break
@@ -83,8 +84,15 @@ export default function Home() {
   const mesiPresenti = [...new Set(conAbb.map(meseDi))].sort().reverse()
   const perMese = mese ? perStato.filter(s => meseDi(s) === mese) : perStato
   const base = soloSim ? perMese.filter(s => nSim(s) > 0) : perMese
+  const qq = q.trim().toLowerCase()
+  const filtrati = qq.length < 2 ? base : base.filter(s => {
+    const c = byClient[s.client_id]
+    const nome = (c?.name || '').toLowerCase()
+    const alias = ((c as any)?.alias || '').toLowerCase()
+    return nome.includes(qq) || alias.includes(qq)
+  })
   const oggi = Date.now()
-  const lista = [...base].sort((a, b) => {
+  const lista = [...filtrati].sort((a, b) => {
     const da = Math.abs(parseISO(a.end_date).getTime() - oggi)
     const db = Math.abs(parseISO(b.end_date).getTime() - oggi)
     if (da !== db) return da - db
@@ -113,6 +121,7 @@ export default function Home() {
         <h1 className="text-2xl font-bold">Panoramica abbonamenti</h1>
         <button type="button" onClick={() => window.location.reload()} className="text-sm border px-3 py-1 rounded-lg">Aggiorna</button>
       </div>
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cerca cliente o alias..." className="w-full border rounded-lg px-4 py-2" />
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-white rounded-xl shadow p-4">
           <p className="text-xs text-slate-500">In scadenza questo mese</p>
